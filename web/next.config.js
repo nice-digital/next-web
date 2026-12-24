@@ -3,6 +3,8 @@ const path = require("path");
 
 const config = require("config"),
 	glob = require("glob"),
+	// @ts-expect-error Next.js has no types for its own copy of path-to-regexp
+	{ pathToRegexp } = require("next/dist/compiled/path-to-regexp"),
 	withNodeConfig = require("next-plugin-node-config");
 
 /**
@@ -105,6 +107,25 @@ const commonHeaders = [
 // }
 
 /**
+ * The redirects defined further down, also kept here so their sources can be
+ * passed to the server. See configRedirectSources at the end of this file.
+ *
+ * @type {import("next/dist/lib/load-custom-routes").Redirect[]}
+ */
+let configRedirects = [];
+
+/**
+ * Keeps hold of the list of redirects and gives Next.js the async function it expects.
+ *
+ * @param {() => import("next/dist/lib/load-custom-routes").Redirect[]} getRedirects
+ */
+const defineRedirects = (getRedirects) => {
+	configRedirects = getRedirects();
+
+	return async () => configRedirects;
+};
+
+/**
  * @type {import('next').NextConfig}
  **/
 const nextConfig = {
@@ -145,7 +166,7 @@ const nextConfig = {
 			},
 		];
 	},
-	async redirects() {
+	redirects: defineRedirects(() => {
 		return [
 			// Redirects should be periodically rationalised and pruned. See comments highlighting go-live dates for redirect blocks
 			// Migration from Orchard to Storyblok 08/25
@@ -3298,7 +3319,7 @@ const nextConfig = {
 			},
 			// Technology Appraisal
 		];
-	},
+	}),
 	async headers() {
 		return [
 			{
@@ -3343,6 +3364,26 @@ const nextConfig = {
 // The weird comment syntax below is a JSDoc TypeScript cast: https://edibleco.de/2UMm8nx
 /** @type {import('next').NextConfig} */
 const finalConfig = withNodeConfig(nextConfig);
+
+// Self-serve redirects, which the web team manage in Storyblok, must not clash with the
+// redirects above, so tell the server which sources are taken (see src/utils/storyblokRedirects.ts).
+// Each one is a regular expression, built the same way Next.js builds them, so that
+// sources with patterns are covered too.
+Object.assign(finalConfig, {
+	serverRuntimeConfig: {
+		...finalConfig.serverRuntimeConfig,
+		configRedirectSources: configRedirects.map(
+			({ source }) =>
+				/** @type {RegExp} */ (
+					pathToRegexp(source, [], {
+						delimiter: "/",
+						sensitive: false,
+						strict: true,
+					})
+				).source
+		),
+	},
+});
 
 // Delete the following properties now we are finished with them or next-js will warn 'root value has an unexpected property xxx - which is not in the list of allowed properties'
 delete finalConfig["nodeConfigServerKey"];

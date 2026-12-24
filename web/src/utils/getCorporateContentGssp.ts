@@ -13,6 +13,11 @@ import {
 	getSlugFromParams,
 	getStoryVersionFromQuery,
 } from "@/utils/storyblok";
+import {
+	findRedirect,
+	isRedirectsConfigSlug,
+	REDIRECTS_CONTENT_TYPE,
+} from "@/utils/storyblokRedirects";
 
 import type { GetServerSidePropsContext, GetServerSideProps } from "next";
 
@@ -46,7 +51,8 @@ export const getCorporateContentGssp = <
 			slug = rawSlug ? `${basePath}/${rawSlug}` : basePath;
 		}
 
-		if (!slug) {
+		// The self-serve redirect list is a Storyblok story but never a public page
+		if (!slug || isRedirectsConfigSlug(slug)) {
 			return {
 				notFound: true,
 			};
@@ -64,9 +70,30 @@ export const getCorporateContentGssp = <
 
 			// will return a 404 if the story is not found
 			if ("notFound" in storyResult && storyResult.notFound) {
+				// Before giving up, see if the web team have set up a redirect for this URL
+				const destination = await findRedirect(`/${slug}`, version);
+
+				if (destination) {
+					// Permanent (308), to match the redirects in next.config.js and so
+					// search engines move to the new URL. Not cached, so that a mistake
+					// is still easy to undo
+					res.setHeader("Cache-Control", "no-store");
+					return { redirect: { destination, permanent: true } };
+				}
+
+				// Only an error when there's no redirect: a redirect hit is expected
+				// and is logged by findRedirect
 				logger.error(
 					`Story not found for slug: ${slug} in getCorporateContentGssp [[...slug]] catch all at ${resolvedUrl}`
 				);
+
+				return { notFound: true };
+			}
+
+			if (
+				(storyResult.story?.content?.component as string) ===
+				REDIRECTS_CONTENT_TYPE
+			) {
 				return { notFound: true };
 			}
 

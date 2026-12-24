@@ -126,6 +126,11 @@ export interface TracConfig {
 export interface ServerConfig {
 	cache: CacheConfig;
 	feeds: FeedsConfig;
+	/**
+	 * The source of each redirect in next.config.js, as the source of a regular expression.
+	 * Added by next.config.js, not by a config file.
+	 */
+	configRedirectSources?: string[];
 }
 
 export { publicRuntimeConfig, serverRuntimeConfig };
