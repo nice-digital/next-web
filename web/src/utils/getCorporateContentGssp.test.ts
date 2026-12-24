@@ -76,6 +76,26 @@ describe("getCorporateContentGssp", () => {
 				"Cache-Control",
 				"no-store"
 			);
+			// A redirect hit is expected, so it isn't reported as an error
+			expect(mockLoggerError).not.toHaveBeenCalled();
+		});
+
+		it("logs an error when the story is not found and there is no redirect", async () => {
+			mockGetSlugFromParams.mockReturnValue("about-us/old-page");
+			mockGetStoryVersionFromQuery.mockReturnValue("published");
+			mockFetchStory.mockResolvedValue({ notFound: true });
+
+			const context = {
+				...makeContext(["about-us", "old-page"]),
+				resolvedUrl: "/about-us/old-page",
+			} as GetServerSidePropsContext;
+
+			const result = await getCorporateContentGssp(templateId)(context);
+
+			expect(result).toEqual({ notFound: true });
+			expect(mockLoggerError).toHaveBeenCalledWith(
+				expect.stringContaining("Story not found for slug: about-us/old-page")
+			);
 		});
 
 		it("does not look for a redirect when the story exists", async () => {

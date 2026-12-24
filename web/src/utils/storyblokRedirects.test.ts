@@ -5,6 +5,8 @@ import {
 	clearRedirectsCache,
 	findRedirect,
 	getRedirectMap,
+	getRedirectPathSuffix,
+	isConfigRedirectSource,
 	isRedirectsConfigSlug,
 	normaliseRedirectPath,
 	REDIRECTS_STORY_SLUG,
@@ -60,6 +62,39 @@ describe("storyblokRedirects", () => {
 		});
 	});
 
+	describe("getRedirectPathSuffix", () => {
+		it.each([
+			["/about-us/new", ""],
+			["/about-us/new?tab=2", "?tab=2"],
+			["/about-us/new#Contact", "#Contact"],
+			[" /about-us/new?tab=2#Contact ", "?tab=2#Contact"],
+			[undefined, ""],
+		])("gets the suffix of %s", (path, expected) => {
+			expect(getRedirectPathSuffix(path)).toBe(expected);
+		});
+	});
+
+	describe("isConfigRedirectSource", () => {
+		// These use the real redirects from next.config.js
+		it.each([
+			["/productivity", true],
+			["/PRODUCTIVITY", true],
+			// One source in next.config.js covers both of these with a pattern
+			[
+				"/about/what-we-do/our-programmes/nice-guidance/nice-about-technology-appraisal-guidance/changes-to-health-technology-evaluation",
+				true,
+			],
+			[
+				"/about/what-we-do/our-programmes/nice-guidance/nice-technology-appraisal-guidance/changes-to-health-technology-evaluation",
+				true,
+			],
+			["/productivity/something-else", false],
+			["/about-us/a-page-nobody-redirects", false],
+		])("checks %s", (path, expected) => {
+			expect(isConfigRedirectSource(path)).toBe(expected);
+		});
+	});
+
 	describe("isRedirectsConfigSlug", () => {
 		it.each([["site-config"], ["site-config/redirects"], ["/Site-Config/x/"]])(
 			"is true for %s",
@@ -84,6 +119,69 @@ describe("storyblokRedirects", () => {
 
 			expect(Array.from(map)).toEqual([["/about-us/old", "/about-us/new"]]);
 			expect(rejected).toEqual([]);
+		});
+
+		it("keeps a query string and anchor on the destination, as written", () => {
+			const { map, rejected } = buildRedirectMap([
+				entry("/about-us/old", "/About-Us/New/?Tab=2#Contact-Us"),
+				entry("/about-us/older", "/about-us/new#history"),
+			]);
+
+			expect(Array.from(map)).toEqual([
+				["/about-us/old", "/about-us/new?Tab=2#Contact-Us"],
+				["/about-us/older", "/about-us/new#history"],
+			]);
+			expect(rejected).toEqual([]);
+		});
+
+		it("ignores a query string or anchor on the source", () => {
+			const { map } = buildRedirectMap([
+				entry("/about-us/old?tab=2#contact", "/about-us/new"),
+			]);
+
+			expect(Array.from(map)).toEqual([["/about-us/old", "/about-us/new"]]);
+		});
+
+		it("still spots a chain when the destination has an anchor", () => {
+			const { map, rejected } = buildRedirectMap([
+				entry("/a", "/b#section"),
+				entry("/b", "/c"),
+			]);
+
+			expect(Array.from(map)).toEqual([["/b", "/c"]]);
+			expect(rejected[0]).toMatchObject({
+				source: "/a",
+				destination: "/b#section",
+			});
+		});
+
+		it("leaves out a redirect to an anchor on itself", () => {
+			const { map, rejected } = buildRedirectMap([entry("/a", "/a#section")]);
+
+			expect(map.size).toBe(0);
+			expect(rejected[0].reason).toBe("source and destination are the same");
+		});
+
+		it("leaves out a source that next.config.js already redirects", () => {
+			const { map, rejected } = buildRedirectMap([
+				entry("/Productivity/", "/about-us/new"),
+			]);
+
+			expect(map.size).toBe(0);
+			expect(rejected[0].reason).toBe(
+				"source is already redirected in next.config.js"
+			);
+		});
+
+		it("leaves out a destination that next.config.js redirects again", () => {
+			const { map, rejected } = buildRedirectMap([
+				entry("/about-us/old", "/productivity#section"),
+			]);
+
+			expect(map.size).toBe(0);
+			expect(rejected[0].reason).toBe(
+				"destination is redirected again in next.config.js (chain)"
+			);
 		});
 
 		it("returns an empty map when there are no entries", () => {

@@ -1,3 +1,4 @@
+import { serverRuntimeConfig } from "@/config";
 import { logger } from "@/logger";
 import { fetchStory, type StoryVersion } from "@/utils/storyblok";
 
@@ -17,7 +18,8 @@ import { fetchStory, type StoryVersion } from "@/utils/storyblok";
  *     reviewDate   date
  *     keep         boolean          never remove on hits alone
  *
- * Only one-to-one redirects between paths on this site are supported.
+ * Only one-to-one redirects between paths on this site are supported. A
+ * destination can end with a query string or an anchor, which are kept.
  */
 
 export const REDIRECTS_FOLDER_SLUG = "site-config";
@@ -76,6 +78,37 @@ export const normaliseRedirectPath = (
 	return withoutTrailingSlash === "" ? "/" : withoutTrailingSlash;
 };
 
+/**
+ * Gets the query string and anchor from the end of a path, as written.
+ *
+ * @returns For example "?tab=2#contact", or an empty string if there is neither
+ */
+export const getRedirectPathSuffix = (path: string | undefined): string => {
+	if (typeof path !== "string") return "";
+
+	const trimmed = path.trim();
+	const start = trimmed.search(/[?#]/);
+
+	return start === -1 ? "" : trimmed.slice(start);
+};
+
+let configRedirectMatchers: RegExp[] | undefined;
+
+/**
+ * Whether a path is already the source of a redirect in next.config.js.
+ *
+ * Those redirects run first, so a self-serve redirect from the same path
+ * would never be used.
+ */
+export const isConfigRedirectSource = (path: string): boolean => {
+	if (!configRedirectMatchers)
+		configRedirectMatchers = (
+			serverRuntimeConfig?.configRedirectSources ?? []
+		).map((source: string) => new RegExp(source, "i"));
+
+	return configRedirectMatchers.some((matcher) => matcher.test(path));
+};
+
 /** Whether a slug belongs to the redirect list, which is never a public page */
 export const isRedirectsConfigSlug = (slug: string): boolean => {
 	const lowerSlug = slug.toLowerCase().replace(/^\/+|\/+$/g, "");
@@ -90,13 +123,16 @@ export const isRedirectsConfigSlug = (slug: string): boolean => {
  * Builds the lookup from the entries in Storyblok.
  *
  * Storyblok can't check one entry against another, so this is the safety net:
- * anything that could cause a loop or a chain is left out and reported. The
- * worst case for a bad entry is a redirect that doesn't work.
+ * anything that could cause a loop or a chain, or that clashes with a redirect
+ * in next.config.js, is left out and reported. The worst case for a bad entry
+ * is a redirect that doesn't work.
  */
 export const buildRedirectMap = (
 	entries: RedirectEntryStoryblok[] = []
 ): { map: RedirectMap; rejected: RejectedRedirect[] } => {
-	const candidates: RedirectMap = new Map();
+	// Keyed by source. "path" is the tidied destination, used to compare entries,
+	// and "target" is where we send people, which keeps any query string or anchor
+	const candidates = new Map<string, { path: string; target: string }>();
 	const rejected: RejectedRedirect[] = [];
 
 	const reject = (entry: RedirectEntryStoryblok, reason: string) =>
@@ -117,22 +153,33 @@ export const buildRedirectMap = (
 			reject(entry, "source and destination are the same");
 		else if (isRedirectsConfigSlug(source))
 			reject(entry, "source is inside the redirects folder");
+		else if (isConfigRedirectSource(source))
+			reject(entry, "source is already redirected in next.config.js");
+		else if (isConfigRedirectSource(destination))
+			reject(
+				entry,
+				"destination is redirected again in next.config.js (chain)"
+			);
 		else if (candidates.has(source)) reject(entry, "duplicate source");
-		else candidates.set(source, destination);
+		else
+			candidates.set(source, {
+				path: destination,
+				target: destination + getRedirectPathSuffix(entry.destination),
+			});
 	}
 
 	// A destination that is itself a source means a chain or a loop. Leave out
 	// every entry involved: both halves of a loop, and the first hop of a chain.
 	const map: RedirectMap = new Map();
 
-	candidates.forEach((destination, source) => {
-		if (candidates.has(destination))
+	candidates.forEach(({ path, target }, source) => {
+		if (candidates.has(path))
 			rejected.push({
 				source,
-				destination,
+				destination: target,
 				reason: "destination is redirected again (chain or loop)",
 			});
-		else map.set(source, destination);
+		else map.set(source, target);
 	});
 
 	return { map, rejected };

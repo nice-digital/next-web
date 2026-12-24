@@ -70,10 +70,6 @@ export const getCorporateContentGssp = <
 
 			// will return a 404 if the story is not found
 			if ("notFound" in storyResult && storyResult.notFound) {
-				logger.error(
-					`Story not found for slug: ${slug} in getCorporateContentGssp [[...slug]] catch all at ${resolvedUrl}`
-				);
-
 				// Before giving up, see if the web team have set up a redirect for this URL
 				const destination = await findRedirect(`/${slug}`, version);
 
@@ -84,6 +80,12 @@ export const getCorporateContentGssp = <
 					res.setHeader("Cache-Control", "no-store");
 					return { redirect: { destination, permanent: true } };
 				}
+
+				// Only an error when there's no redirect: a redirect hit is expected
+				// and is logged by findRedirect
+				logger.error(
+					`Story not found for slug: ${slug} in getCorporateContentGssp [[...slug]] catch all at ${resolvedUrl}`
+				);
 
 				return { notFound: true };
 			}
