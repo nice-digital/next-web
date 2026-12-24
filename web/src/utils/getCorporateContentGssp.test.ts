@@ -70,7 +70,7 @@ describe("getCorporateContentGssp", () => {
 				"published"
 			);
 			expect(result).toEqual({
-				redirect: { destination: "/about-us/new-page", permanent: false },
+				redirect: { destination: "/about-us/new-page", permanent: true },
 			});
 			expect(context.res.setHeader).toHaveBeenCalledWith(
 				"Cache-Control",

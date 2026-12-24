@@ -78,9 +78,11 @@ export const getCorporateContentGssp = <
 				const destination = await findRedirect(`/${slug}`, version);
 
 				if (destination) {
-					// Temporary and not cached, so that a mistake is easy to undo
+					// Permanent (308), to match the redirects in next.config.js and so
+					// search engines move to the new URL. Not cached, so that a mistake
+					// is still easy to undo
 					res.setHeader("Cache-Control", "no-store");
-					return { redirect: { destination, permanent: false } };
+					return { redirect: { destination, permanent: true } };
 				}
 
 				return { notFound: true };
