@@ -46,5 +46,14 @@
     #{ $self }__heading {
       color: nds-colours.$text-inverse;
     }
+
+    // cards sit directly on the blue band
+    :global(.card) {
+      color: nds-colours.$text-inverse;
+
+      a {
+        @include typography.link-inverse;
+      }
+    }
   }
 }
