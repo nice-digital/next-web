@@ -1,0 +1,36 @@
+@use '@nice-digital/nds-core/scss/layout';
+@use '@nice-digital/nds-core/scss/media-queries';
+@use '@nice-digital/nds-core/scss/spacing';
+@use '@nice-digital/nds-core/scss/utils';
+
+.fullWidthInfoPage {
+  // page overrides for DS components
+  /* stylelint-disable-next-line selector-class-pattern */
+  :global(.page-header) {
+    @include media-queries.mq($until: sm) {
+      margin-bottom: utils.rem(spacing.$large);
+    }
+  }
+
+  &__content {
+    // every blok in the content area gets a margin bottom, unless empty or last child
+    > *:is(:not(:last-child, :empty)) {
+      margin-bottom: utils.rem(spacing.$large);
+    }
+
+    > :first-child > :first-child {
+      margin-top: 0;
+    }
+
+    // keep prose at a readable line length; all other bloks use the full container width
+    /* stylelint-disable-next-line selector-class-pattern */
+    :global(.nested-rich-text) {
+      max-width: layout.$readable-width;
+    }
+
+    /* stylelint-disable-next-line selector-class-pattern */
+    :global(.card__heading) {
+      margin: 0; /* no extra heading margins */
+    }
+  }
+}

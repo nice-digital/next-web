@@ -4,6 +4,7 @@ import { logger } from "@/logger";
 import {
 	InfoPageStoryblok,
 	CategoryNavigationStoryblok,
+	FullWidthInfoPageStoryblok,
 	TracPageStoryblok,
 } from "@/types/storyblok";
 import {
@@ -57,7 +58,10 @@ export const getCorporateContentGssp = <
 
 			const [storyResult, breadcrumbs] = await Promise.all([
 				fetchStory<
-					CategoryNavigationStoryblok | InfoPageStoryblok | TracPageStoryblok
+					| CategoryNavigationStoryblok
+					| InfoPageStoryblok
+					| FullWidthInfoPageStoryblok
+					| TracPageStoryblok
 				>(slug, version),
 				getBreadcrumbs(slug, version),
 			]);
