@@ -33,9 +33,10 @@ describe("FullWidthSection", () => {
 		expect(screen.getByText("Lead text")).toBeInTheDocument();
 	});
 
-	it("hides the heading but still names the section when showHeading is off", () => {
+	it("hides the heading and lead but still names the section when showHeading is off", () => {
 		render(<FullWidthSection blok={{ ...blok, showHeading: false }} />);
 		expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+		expect(screen.queryByText("Lead text")).not.toBeInTheDocument();
 		expect(
 			screen.getByRole("region", { name: "Section heading" })
 		).toBeInTheDocument();

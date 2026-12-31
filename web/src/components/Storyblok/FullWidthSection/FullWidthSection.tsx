@@ -16,8 +16,10 @@ export const FullWidthSection: React.FC<FullWidthSectionProps> = ({
 }: FullWidthSectionProps) => {
 	const { heading, lead, showHeading, theme = "subtle", content } = blok;
 
+	// showHeading is the "Show Heading and Lead" toggle in Storyblok
 	const visibleHeading = showHeading && heading ? heading : null;
-	const leadProcessed = lead && fieldHasValidContent(lead) ? lead : null;
+	const leadProcessed =
+		showHeading && lead && fieldHasValidContent(lead) ? lead : null;
 
 	return (
 		<section
