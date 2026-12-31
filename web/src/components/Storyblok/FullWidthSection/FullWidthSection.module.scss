@@ -1,0 +1,50 @@
+@use '~/styles/colours';
+@use '~/styles/spacing' as *;
+@use '@nice-digital/nds-core/scss/colours' as nds-colours;
+@use '@nice-digital/nds-core/scss/colours/tokens/global';
+@use '@nice-digital/nds-core/scss/layout';
+@use '@nice-digital/nds-core/scss/spacing';
+@use '@nice-digital/nds-core/scss/typography';
+@use '@nice-digital/nds-core/scss/utils';
+
+.fullWidthSection {
+  $self: &;
+  @include layout.fullWidth();
+  background-color: colours.$card-section-background;
+  padding: $section-medium-spacing 0;
+
+  &__container {
+    @include layout.fullWidthContainer();
+
+    > *:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  &__intro {
+    margin-bottom: utils.rem(spacing.$large);
+  }
+
+  &__heading {
+    margin-top: 0;
+  }
+
+  &__lead {
+    p {
+      @include typography.font-size(lead);
+    }
+  }
+
+  &--transparent {
+    background: transparent;
+  }
+
+  &--impact {
+    background-color: global.$nice-blue;
+
+    #{ $self }__intro,
+    #{ $self }__heading {
+      color: nds-colours.$text-inverse;
+    }
+  }
+}

@@ -317,6 +317,37 @@ export interface FormPageStoryblok {
   [k: string]: any;
 }
 
+export interface FullWidthInfoPageStoryblok {
+  header?: (HeroStoryblok | PageHeaderStoryblok)[];
+  metadata?: MetadataStoryblok[];
+  content?: (
+    | AccordionStoryblok
+    | AccordionGroupStoryblok
+    | ActionBannerDefaultStoryblok
+    | CardGridStoryblok
+    | CardGridRowBasicStoryblok
+    | CardGridRowCalloutStoryblok
+    | CardGridRowCalloutWithImageStoryblok
+    | CardListStoryblok
+    | FullWidthSectionStoryblok
+    | IframeStoryblok
+    | InfogramEmbedStoryblok
+    | NestedRichTextStoryblok
+    | NestedTableStoryblok
+    | OrderedListStoryblok
+    | PanelStoryblok
+    | PromoBoxStoryblok
+    | QuoteStoryblok
+    | RichTextTableStoryblok
+    | TestimonialFullWidthStoryblok
+    | TestimonialGridItemStoryblok
+    | YoutubeEmbedStoryblok
+  )[];
+  component: "fullWidthInfoPage";
+  _uid: string;
+  [k: string]: any;
+}
+
 export interface FullWidthSectionStoryblok {
   heading?: string;
   lead?: RichtextStoryblok;
@@ -354,6 +385,7 @@ export interface GridStoryblok {
     | CategoryNavigationStoryblok
     | FormEmbedStoryblok
     | FormPageStoryblok
+    | FullWidthInfoPageStoryblok
     | FullWidthSectionStoryblok
     | GridStoryblok
     | GridItemStoryblok
@@ -655,6 +687,7 @@ export interface PageStoryblok {
     | CategoryNavigationStoryblok
     | FormEmbedStoryblok
     | FormPageStoryblok
+    | FullWidthInfoPageStoryblok
     | FullWidthSectionStoryblok
     | GridStoryblok
     | GridItemStoryblok

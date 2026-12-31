@@ -14,6 +14,8 @@ import { CategoryLandingPage } from "@/components/Storyblok/CategoryLandingPage/
 import { CategoryNavigation } from "@/components/Storyblok/CategoryNavigation/CategoryNavigation";
 import { ClientFormEmbed } from "@/components/Storyblok/FormEmbed/ClientFormEmbed";
 import { FormPage } from "@/components/Storyblok/FormPage/FormPage";
+import { FullWidthInfoPage } from "@/components/Storyblok/FullWidthInfoPage/FullWidthInfoPage";
+import { FullWidthSection } from "@/components/Storyblok/FullWidthSection/FullWidthSection";
 import { Homepage } from "@/components/Storyblok/Homepage/Homepage";
 import { HomepageHero } from "@/components/Storyblok/Homepage/HomepageHero/HomepageHero";
 import { InfoPage } from "@/components/Storyblok/InfoPage/InfoPage";
@@ -115,6 +117,12 @@ const infoPageComponents = {
 	tracEmbed: ClientTracEmbed,
 };
 
+// every other blok the full width info page allows is already registered above
+const fullWidthInfoPageComponents = {
+	fullWidthInfoPage: FullWidthInfoPage,
+	fullWidthSection: FullWidthSection,
+};
+
 const formPageComponents = {
 	formEmbed: ClientFormEmbed,
 	formPage: FormPage,
@@ -135,6 +143,7 @@ export const allComponents: SbReactComponentsMap = {
 	...categoryNavigationPageComponents,
 	...homepageComponents,
 	...infoPageComponents,
+	...fullWidthInfoPageComponents,
 	...formPageComponents,
 	...tracPageComponents,
 };
